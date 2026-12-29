@@ -1,21 +1,73 @@
-# QR menu Aneka Lovina Villas & Spa
+# Menu Aneka · Panduan pemasangan
 
-Pelanggan memindai QR untuk membuka `/menu.pdf`. Halaman `/qr` menyediakan kode PNG, SVG, dan kartu meja bilingual berukuran 10 × 15 cm. PDF yang diunggah akan dapat diakses publik.
+Tamu memindai satu kode QR yang menunjuk ke `/menu.pdf`. Admin mengganti PDF melalui `/admin`. Selama domain dan jalur dipertahankan, penggantian menu tidak memerlukan deploy atau cetak ulang QR.
 
-## Publikasikan di Vercel
+| Halaman | Fungsi |
+| --- | --- |
+| `/` dan `/menu.pdf` | Membuka PDF aktif tanpa login |
+| `/admin` | Masuk, unggah, tinjau, terbitkan, dan pulihkan PDF |
+| `/qr` | Unduh PNG atau SVG dan cetak kartu meja 10 × 15 cm |
 
-1. Ekstrak ZIP dan buka Terminal di folder `aneka-menu` yang berisi `vercel.json`. Pastikan Node.js dan npm tersedia.
-2. Jalankan `npx vercel --prod`. Masuk ke akun Vercel jika diminta. Untuk proyek baru, pilih akun yang sesuai, buat proyek baru, gunakan direktori saat ini dan biarkan konfigurasi build mengikuti `vercel.json`.
-3. Setelah berhasil, buka domain produksi proyek dan tambahkan `/qr` di akhir alamatnya. Halaman ini menampilkan alamat PDF yang tersimpan dalam QR. Jika perlu, cari domain di Settings → Domains.
-4. Coba pindai QR dengan ponsel tanpa login Vercel. Pastikan PDF yang benar bisa dibuka. Sebagian browser mengunduh PDF untuk dibuka di aplikasi pembaca PDF.
-5. Pilih **Unduh PNG**, **Unduh SVG**, atau **Cetak kartu meja**. Untuk menyimpan kartu sebagai PDF, pilih tujuan Simpan sebagai PDF pada dialog cetak. Gunakan skala 100%, ukuran 10 × 15 cm, tanpa header dan footer.
+## 1. Siapkan Supabase
 
-## Mengganti menu
+1. Buka [Supabase](https://supabase.com/dashboard), pilih **New project**, gunakan paket Free, dan buat proyek misalnya `aneka-menu`. Simpan kata sandi database di tempat aman. Kata sandi ini berbeda dari kata sandi untuk masuk dashboard menu.
+2. Di **Authentication → Users**, pilih **Add user → Create new user**. Masukkan email dan kata sandi admin yang kuat. Aktifkan **Auto Confirm User** untuk akun Anda sendiri. Pada proyek khusus menu, nonaktifkan pendaftaran publik di pengaturan Authentication.
+3. Buka [supabase/setup.sql](https://github.com/AgitamaPutra/menu-qr/blob/main/supabase/setup.sql). Salin seluruh isi ke **SQL Editor → New query**. Ganti `GANTI_DENGAN_EMAIL_ADMIN` dengan email yang sama, tetap di antara tanda petik tunggal. Klik **Run**. Skrip dapat dijalankan lagi untuk menambah admin lain.
+4. Dari **Connect** atau pengaturan proyek, catat **Project URL** dan **Publishable key**. Pastikan Data API aktif dan schema `public` tersedia. Aplikasi hanya menerima kunci publik berawalan `sb_publishable_`. Jangan masukkan kata sandi, kunci `service_role` atau `sb_secret_` ke proyek atau GitHub.
 
-Ganti file `menu.pdf` di folder proyek lalu jalankan lagi `npx vercel --prod` di folder yang sama. Pertahankan domain dan jalur `/menu.pdf` agar kartu lama tetap bisa dipakai.
+Hanya akun yang terdaftar di tabel `public.menu_admins` yang dapat mengelola menu. Untuk mencabut akses, hapus baris akun itu melalui Table Editor. Akun biasa tidak dapat menambahkan dirinya sebagai admin.
 
-## Pengaturan proyek
+## 2. Siapkan penyimpanan Cloudflare R2
 
-Saat build, Node.js membuat QR dari variabel sistem Vercel `VERCEL_PROJECT_PRODUCTION_URL`. Jika variabel ini tidak tersedia, aktifkan akses ke variabel sistem di pengaturan proyek Vercel lalu deploy ulang. Untuk pengujian lokal gunakan Node.js 22.2 atau lebih baru dan isi variabel tersebut dengan nama domain tanpa https://. Folder `dist` berisi hasil build. Halaman sumber `qr.html` baru berisi URL dan kode yang benar setelah build.
+Di [Cloudflare](https://dash.cloudflare.com/), buka **R2 Object Storage** dan aktifkan langganan R2 jika diperlukan. Pilih **Create bucket**, misalnya `aneka-menu-pdf`, dengan kelas **Standard**. Biarkan akses publik bucket nonaktif. File awal sudah ada di repositori sehingga bucket boleh kosong.
 
-[Perintah deploy](https://vercel.com/docs/cli/deploy) · [Variabel sistem Vercel](https://vercel.com/docs/environment-variables/system-environment-variables) · [Domain produksi](https://vercel.com/docs/deployments/generated-urls)
+Periksa ketentuan saat aktivasi. [Kuota gratis R2](https://developers.cloudflare.com/r2/pricing/) mencakup 10 GB-bulan penyimpanan Standard. Kelebihan kuota bisa dikenai biaya. Setiap versi yang diunggah memakai ruang. Hindari aturan penghapusan otomatis pada folder `menus/` karena PDF aktif juga disimpan di sana.
+
+## 3. Hubungkan GitHub ke Cloudflare Pages
+
+1. Buka **Workers & Pages → Create application**. Pilih **Pages** atau **Continue to Pages**, kemudian **Import an existing Git repository**. Hubungkan akun GitHub dan pilih `AgitamaPutra/menu-qr`.
+2. Gunakan konfigurasi berikut.
+
+| Kolom | Nilai |
+| --- | --- |
+| Project name | `aneka-menu` atau nama lain yang tersedia |
+| Production branch | `main` |
+| Framework preset | `None` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | Kosongkan agar memakai direktori utama |
+
+3. Tambahkan dua variabel teks berikut pada lingkungan **Production** di **Settings → Variables and Secrets**. Keduanya juga bisa diisi saat pengaturan build pertama.
+
+| Nama | Isi |
+| --- | --- |
+| `SUPABASE_URL` | Project URL, misalnya `https://referensi-proyek.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key dari langkah 1 |
+
+4. Klik **Save and Deploy** jika belum melakukan deploy awal. Setelah proyek ada, buka **Settings → Bindings → Add → R2 bucket** pada lingkungan **Production**. Isi nama variabel persis `MENUS` dan pilih bucket yang dibuat sebelumnya. Simpan.
+5. Buka **Deployments** dan jalankan **Retry deployment** atau **Redeploy** untuk branch `main` agar pengaturan tersebut diterapkan. Halaman admin baru bisa dipakai setelah binding dan kedua variabel tersedia. Gunakan bucket terpisah jika kelak mengaktifkan administrasi di lingkungan Preview.
+
+[Petunjuk integrasi Git](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Binding R2](https://developers.cloudflare.com/pages/functions/bindings/)
+
+## 4. Uji sebelum mencetak
+
+1. Buka domain produksi yang diberikan Pages, misalnya `https://nama-proyek.pages.dev/admin`. Masuk dengan email dan kata sandi admin Supabase.
+2. Klik **Unggah PDF baru**. Pilih PDF tanpa kata sandi, maksimal 25 MiB. Periksa halaman dengan tombol panah. Klik **Batal** untuk membatalkan atau **Terbitkan menu** untuk mengganti menu aktif. Pilihan file tetap lokal sampai tombol terbitkan ditekan.
+3. Buka `/qr` pada domain produksi. Periksa **Tujuan QR**, lalu pindai dengan kamera HP yang belum login. Pastikan menu yang benar muncul. Beberapa browser mengunduh PDF.
+4. Bila perlu, pilih **Pulihkan** di riwayat, periksa PDF, lalu klik **Pulihkan versi ini**. Pindai lagi kode yang sama. Cetak kartu setelah yakin domain dan file aktif sudah benar.
+
+**Pertahankan domain.** Build mengambil nama proyek dari `CF_PAGES_URL` dan membuang awalan preview. Jika memakai domain sendiri, hubungkan domain di Pages, isi variabel build `MENU_DOMAIN` dengan nama host saja, lalu deploy ulang sebelum mencetak QR pertama. Jangan mencetak kode dari localhost atau lingkungan uji. Versi lama di Vercel bersifat statis dan tidak mengikuti perubahan PDF Cloudflare.
+
+## Pemecahan masalah
+
+- **Admin meminta konfigurasi** — cek huruf kapital pada nama binding `MENUS`, kedua variabel produksi, format kunci, lalu deploy ulang.
+- **Akun belum terdaftar** — pastikan akun sudah dikonfirmasi, alamat email di SQL benar dan skrip sukses dijalankan pada proyek yang sama.
+- **Menu telah berubah** — ada penerbitan lebih baru. Tutup pratinjau dan klik **Muat ulang** sebelum mengulang perubahan.
+- **Supabase dijeda** — aktifkan kembali proyek untuk mengelola menu. Menu tamu tetap dilayani Cloudflare. Lihat [ketentuan Supabase Free](https://supabase.com/pricing).
+- **QR mengarah ke alamat yang salah** — periksa domain produksi dan `MENU_DOMAIN`. Jangan mengganti domain yang sudah dicetak tanpa mempertahankan alamat lama.
+
+## Catatan teknis
+
+Cloudflare Pages menyajikan tampilan admin dan QR. Pages Functions memeriksa token Supabase dan daftar admin dengan Row Level Security. Setiap file baru disimpan di R2 dengan nama unik. Daftar versi dan penunjuk versi aktif berada di `menus/index.json` di bucket yang sama. Pembaruan bersyarat mencegah penggantian dari tab lama. Menu awal `menu.pdf` dari repositori juga tersedia sebagai aset publik `/original.pdf`. Hindari menyertakan dokumen rahasia di repositori. Dashboard ini mengganti satu PDF lengkap.
+
+Untuk pengembangan lokal, gunakan Node.js 24 dan jalankan `npm ci`. Untuk menguji login, isi `.dev.vars` dengan dua variabel Supabase dari langkah 3, masing-masing dalam bentuk `NAMA=nilai` pada baris terpisah. Jalankan `npm run dev` lalu buka `http://localhost:8788/admin`. Wrangler menggunakan R2 lokal. Jalankan `npm test` untuk menguji penerbitan, penolakan akses, validasi dan pemulihan menggunakan emulator R2 dengan autentikasi simulasi.

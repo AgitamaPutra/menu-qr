@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/assets/motif.png" />
+    <link rel="stylesheet" href="/admin.css" />
+    <title>Kelola menu · Aneka Lovina Villas &amp; Spa</title>
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <main id="login">
+      <div class="welcome">
+        <img class="brand" src="/assets/aneka.png" alt="Aneka Lovina Villas & Spa" />
+        <img class="dish" src="/assets/salad.png" alt="" />
+        <span>Lovina, Bali</span>
+      </div>
+      <form id="access" method="post">
+        <img class="smallbrand" src="/assets/aneka.png" alt="Aneka Lovina Villas & Spa" />
+        <div class="eyebrow"><img src="/assets/motif.png" alt="" /> Admin restoran</div>
+        <h1>Kelola menu</h1>
+        <p>Masuk untuk mengganti PDF dan mengelola versi menu yang dilihat tamu.</p>
+        <label for="email">Email admin</label>
+        <input
+          id="email"
+          type="email"
+          autocomplete="username"
+          required
+          placeholder="nama@hotel.com"
+        />
+        <label for="password">Kata sandi</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <div id="loginError" role="alert"></div>
+        <button id="signIn" class="primary" disabled>Masuk</button>
+        <a class="textlink" href="/menu.pdf" target="_blank" rel="noopener">Buka menu tamu ↗</a>
+      </form>
+    </main>
+    <div id="dashboard" hidden>
+      <header>
+        <div class="wrap row">
+          <img class="brand" src="/assets/aneka.png" alt="Aneka Lovina Villas & Spa" />
+          <div class="account"><span id="account"></span><button id="logout">Keluar</button></div>
+        </div>
+      </header>
+      <main class="wrap">
+        <div class="heading row">
+          <div>
+            <h1>Kelola menu</h1>
+            <p>Ganti PDF menu tanpa mencetak ulang kode QR.</p>
+          </div>
+          <button class="primary" id="choose">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5" /></svg
+            >Unggah PDF baru
+          </button>
+          <input type="file" accept=".pdf,application/pdf" id="file" hidden />
+        </div>
+        <p id="notice" role="status"></p>
+        <div class="grid">
+          <section class="active">
+            <div class="cover"><img id="cover" src="/assets/aneka.png" alt="" /></div>
+            <div class="detail">
+              <span class="badge">Aktif</span>
+              <h2 id="title"></h2>
+              <p id="meta"></p>
+              <a class="button" href="/menu.pdf" target="_blank" rel="noopener"
+                >Lihat menu tamu ↗</a
+              >
+            </div>
+          </section>
+          <section class="qr">
+            <img src="/qr.svg" alt="Kode QR menu" />
+            <div>
+              <h2>Kode QR</h2>
+              <p id="link"></p>
+              <a class="textlink" href="/qr" target="_blank" rel="noopener">Unduh atau cetak ↗</a>
+            </div>
+          </section>
+        </div>
+        <section class="history">
+          <div class="row">
+            <h2>Riwayat menu</h2>
+            <button id="refresh">Muat ulang</button>
+          </div>
+          <ul id="versions"></ul>
+        </section>
+      </main>
+    </div>
+    <dialog id="preview" aria-labelledby="modalTitle">
+      <div class="row">
+        <div>
+          <h2 id="modalTitle">Pratinjau PDF</h2>
+          <p id="filename"></p>
+        </div>
+        <button id="close" aria-label="Tutup">×</button>
+      </div>
+      <div id="paper">
+        <canvas hidden></canvas>
+        <p id="loading">Membaca PDF…</p>
+      </div>
+      <div class="pager">
+        <button id="prev" aria-label="Sebelumnya">‹</button><span id="pageNo"></span
+        ><button id="next" aria-label="Berikutnya">›</button>
+      </div>
+      <p id="hint"></p>
+      <p role="alert" id="issue"></p>
+      <div class="bottom">
+        <button id="cancel">Batal</button
+        ><button id="commit" disabled class="primary">Terbitkan menu</button>
+      </div>
+    </dialog>
+  </body>
+</html>
