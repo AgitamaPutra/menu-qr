@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>QR Menu | Aneka Lovina Villas &amp; Spa</title>
+<link rel="icon" href="./assets/motif.png">
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f7f6f3;color:#29241f;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main {width:min(920px,90%);margin:auto;min-height:100svh;display:grid;grid-template-columns:1.2fr 1fr;gap:9%;align-items:center;padding:64px 0}
+section {min-width:0}
+.brand {display:flex;gap:12px;align-items:center;color:#8b372e;font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:650}
+.brand img {width:25px}
+h1,h2 {font:normal 64px/1.06 Georgia,"Times New Roman",serif;letter-spacing:-.04em;margin:28px 0 16px}
+p {margin:0;color:#645e56}
+.url {border-block:1px solid #dfdcd6;margin:28px 0;padding:17px 0}
+.url span {display:block;font-size:13px;color:#645e56;margin-bottom:6px}
+.url a {color:#29241f;font-weight:550;overflow-wrap:anywhere;text-underline-offset:4px;text-decoration-color:#aa9c8a}
+.actions {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions a,button {border-radius:5px;color:#26221c;background:#fff;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid #dad6cf;text-decoration:none;line-height:1.3;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:transform .18s,background .18s}
+.actions a:first-child {background:#22201c;color:#fff;border-color:#22201c}
+button {grid-column:1/-1;background:transparent}
+.actions a:hover,button:hover {background:#efece7}
+.actions a:first-child:hover {background:#393630}
+.actions a:active,button:active {transform:scale(.98)}
+small {display:block;margin-top:18px;font-size:13px;color:#6c655e}
+article {width:100%;aspect-ratio:2/3;container-type:inline-size;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fffaf0;border:1px solid #ded5c7;text-align:center;color:#372419}
+article:before {content:"";position:absolute;inset:3.7cqw;border:1px solid #c7a58c;pointer-events:none}
+.logo {width:44%;height:auto}
+h2 {font-size:13cqw;margin:5cqw 0 1cqw;letter-spacing:-.03em}
+.sub {font-size:2.7cqw;color:#89382e;letter-spacing:.22em;text-transform:uppercase;font-weight:600}
+.code {display:block;width:57%;height:auto;margin:5.2cqw auto 4.4cqw}
+article p {font:normal 5.3cqw/1.35 Georgia,serif;color:inherit}
+article p:last-of-type {font:normal 3.6cqw/1.6 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#6f5141}
+.flower {width:10%;margin:1.5cqw 0 -3cqw}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes arrive {from {opacity:0;transform:translateY(10px)}}
+  section,article {animation:arrive .45s ease-out backwards}
+  article {animation-delay:.08s}
+}
+@media screen and (max-width:760px) {
+  main {width:min(90%,430px);grid-template-columns:1fr;gap:34px;padding:36px 0}
+  h1 {font-size:48px;margin-top:20px}
+  article {max-width:345px;margin:auto}
+  .url {margin:20px 0}
+}
+@page {margin:0}
+@media print {
+  body {background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main {display:block;min-height:0;padding:0;margin:0;width:100%}
+  section {display:none}
+  article {width:100mm;height:150mm;margin:0 auto;animation:none;break-inside:avoid}
+  @page {size:100mm 150mm}
+}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <div class="brand"><img src="./assets/motif.png" alt="">Aneka Lovina Villas &amp; Spa</div>
+    <h1>QR menu</h1>
+    <p>Pindai kode pada kartu untuk membuka menu PDF. Sebelum mencetak, coba pindai dengan ponsel yang tidak masuk ke akun Vercel.</p>
+    <div class="url">
+      <span>Tujuan QR</span>
+      <a href="{{MENU_URL}}" target="_blank" rel="noopener">{{MENU_URL}}</a>
+    </div>
+    <div class="actions">
+      <a href="./qr.png" download="QR-Menu-Aneka.png">Unduh PNG</a>
+      <a href="./qr.svg" download="QR-Menu-Aneka.svg">Unduh SVG</a>
+      <button type="button" onclick="window.print()">Cetak kartu meja · 10 × 15 cm</button>
+    </div>
+    <small>Gunakan PNG untuk dibagikan atau SVG untuk desain cetak.</small>
+  </section>
+  <article aria-label="Kartu meja">
+    <img class="logo" src="./assets/aneka.png" alt="Aneka Lovina Villas &amp; Spa">
+    <h2>Menu</h2>
+    <div class="sub" lang="en">Food &amp; Beverages</div>
+    <img class="code" src="./qr.svg" alt="Kode QR untuk membuka menu Aneka">
+    <p lang="en">Scan to view the menu</p>
+    <p>Pindai untuk melihat menu</p>
+    <img class="flower" src="./assets/bunga.png" alt="">
+  </article>
+</main>
+</body>
+</html>

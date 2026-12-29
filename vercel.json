@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node build.cjs",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/", "destination": "/menu.pdf", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/qr", "destination": "/qr.html" }
+  ],
+  "headers": [
+    {
+      "source": "/menu.pdf",
+      "headers": [
+        { "key": "Content-Disposition", "value": "inline; filename=\"menu.pdf\"" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    }
+  ]
+}
