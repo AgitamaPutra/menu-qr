@@ -8,6 +8,12 @@ Tamu memindai satu kode QR yang menunjuk ke `/menu.pdf`. Admin mengganti PDF mel
 | `/admin` | Masuk, unggah, tinjau, terbitkan, pulihkan, dan hapus versi PDF |
 | `/qr` | Unduh PNG atau SVG dan cetak kartu meja 10 × 15 cm |
 
+## Tur untuk admin
+
+Setelah masuk ke `/admin`, pilih **Panduan** di sebelah **Keluar**. Tur menyorot menu aktif, cara menerbitkan PDF baru, riwayat versi, dan cara mencetak QR. Tur tidak mengubah file atau menu tamu.
+
+Gunakan **Lanjut** dan **Kembali** atau tombol panah kanan dan kiri. Pilih **Lewati tur**, **Selesai**, atau tekan **Esc** untuk keluar. Anda bisa membuka **Panduan** lagi kapan saja. Gunakan dashboard di domain produksi saat mengunduh QR untuk tamu.
+
 ## 1. Siapkan Supabase
 
 1. Buka [Supabase](https://supabase.com/dashboard), pilih **New project**, gunakan paket Free, dan buat proyek misalnya `aneka-menu`. Simpan kata sandi database di tempat aman. Kata sandi ini berbeda dari kata sandi untuk masuk dashboard menu.

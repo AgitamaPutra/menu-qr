@@ -40,7 +40,17 @@
       <header>
         <div class="wrap row">
           <img class="brand" src="/assets/aneka.png" alt="Aneka Lovina Villas & Spa" />
-          <div class="account"><span id="account"></span><button id="logout">Keluar</button></div>
+          <div class="account">
+            <span id="account"></span>
+            <button id="guide" aria-haspopup="dialog" aria-controls="tour">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+              </svg>
+              Panduan
+            </button>
+            <button id="logout">Keluar</button>
+          </div>
         </div>
       </header>
       <main class="wrap">
@@ -95,6 +105,52 @@
         </section>
       </main>
     </div>
+    <dialog id="tour" aria-label="Panduan kelola menu">
+      <div id="spotlight" aria-hidden="true"></div>
+      <div id="tourPanel">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="eyebrow">
+            <img src="/assets/motif.png" alt="" />
+            <span id="tourCount"></span>
+          </div>
+          <div class="tourStep" data-target=".active">
+            <h2>Cek menu yang dilihat tamu</h2>
+            <p>PDF bertanda <strong>Aktif</strong> terbuka saat tamu memindai kode QR.
+              Pilih <strong>Lihat menu tamu</strong> untuk memeriksa tampilan dan harga di tab baru.</p>
+          </div>
+          <div class="tourStep" data-target="#choose" hidden>
+            <h2>Ganti PDF menu</h2>
+            <p>Pilih <strong>Unggah PDF baru</strong> dan gunakan PDF tanpa kata sandi, maksimal 25 MiB.
+              Periksa halaman dengan tombol panah. Tamu tetap melihat menu lama sampai Anda memilih
+              <strong>Terbitkan menu</strong>.</p>
+          </div>
+          <div class="tourStep" data-target=".history" hidden>
+            <h2>Kelola versi lama</h2>
+            <p id="firstVersion">Versi lama muncul di sini setelah menu diganti.</p>
+            <p>Untuk kembali ke menu lama, pilih <strong>Pulihkan</strong>, periksa PDF, lalu pilih
+              <strong>Pulihkan versi ini</strong>.</p>
+            <p><strong>Hapus</strong> hanya tersedia untuk versi nonaktif.
+              File unggahan yang dihapus tidak bisa dipulihkan.</p>
+          </div>
+          <div class="tourStep" data-target=".qr" hidden>
+            <h2>Gunakan QR yang sama</h2>
+            <p>Pilih <strong>Unduh atau cetak</strong> untuk menyimpan PNG atau SVG, atau mencetak
+              kartu meja. Uji dengan kamera ponsel sebelum mencetak. Saat menu berganti, QR tetap sama.</p>
+            <p id="localQR" hidden><strong>QR lokal hanya untuk uji coba.</strong>
+              Unduh QR untuk tamu dari dashboard Cloudflare.</p>
+          </div>
+        </div>
+        <div class="tourButtons">
+          <button id="tourSkip">Lewati tur</button>
+          <button id="tourBack" hidden>Kembali</button>
+          <button id="tourNext" class="primary" autofocus>
+            <span>Lanjut</span>
+            <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none"
+              stroke-width="2" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="deletion" aria-labelledby="deleteTitle" aria-describedby="deleteInfo deleteHint">
       <h2 id="deleteTitle">Hapus versi menu?</h2>
       <p id="deleteInfo"></p>

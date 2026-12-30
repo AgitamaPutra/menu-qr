@@ -1,9 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
+import { setupTour } from './tour.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const modal = $('preview')
 const deletion = $('deletion')
+const tour = setupTour(MENU_URL)
 let client,
   state,
   selected,
@@ -67,6 +69,7 @@ function loggedOut(message = '') {
   coverId++
   if (modal.open) modal.close()
   if (deletion.open) deletion.close()
+  if (tour.open) tour.close()
 }
 async function api(route, options = {}) {
   const {
