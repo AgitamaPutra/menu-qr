@@ -2,8 +2,19 @@ const indexKey = 'menus/index.json'
 const maxBytes = 25 * 1024 * 1024
 const original = { id: 'original', name: 'Menu Aneka 2027.pdf', size: 12121993, created: null }
 const initial = () => ({ active: original.id, versions: [original], revision: 'initial' })
-const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
-const json = (obj, status = 200) => Response.json(obj, { status, headers })
+const headers = {
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex',
+}
+const apiHeaders = {
+  ...headers,
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+}
+const json = (obj, status = 200) => Response.json(obj, { status, headers: apiHeaders })
 const error = (message, status) => json({ error: message }, status)
 const key = (id) => 'menus/files/' + id + '.pdf'
 
@@ -58,8 +69,8 @@ async function servePdf(req, env, version) {
     ...headers,
     'Content-Type': 'application/pdf',
     'Content-Disposition': 'inline; filename="menu.pdf"',
-    'X-Robots-Tag': 'noindex',
     'Content-Security-Policy': "frame-ancestors 'self'",
+    'X-Frame-Options': 'SAMEORIGIN',
   })
   let stream, size
   if (version === original.id) {
@@ -95,7 +106,10 @@ async function update(req, bucket, current, action) {
     try {
       name = decodeURIComponent(req.headers.get('X-Filename') || '').trim()
     } catch {}
-    if (!name || name.length > 180 || !/\.pdf$/i.test(name) || /[\x00-\x1F/\\]/.test(name))
+    if (
+      !name || name.length > 180 || !/\.pdf$/i.test(name) ||
+      /[\x00-\x1F\x7f-\x9f/\\\u202a-\u202e\u2066-\u2069]/.test(name)
+    )
       return error('Nama PDF tidak valid atau terlalu panjang.', 400)
     const id = crypto.randomUUID()
     // Stream straight to a private, unpublished key. Read only the PDF envelope back.
@@ -106,7 +120,12 @@ async function update(req, bucket, current, action) {
       bucket.get(key(id), { range: { offset: 0, length: 8 } }).then((part) => part.text()),
       bucket.get(key(id), { range: { suffix: Math.min(n, 1024) } }).then((part) => part.text()),
     ])
-    if (stored.size !== n || !start.startsWith('%PDF-') || !end.includes('%%EOF')) {
+    // A bounded structural check, not a full PDF parser or malware scanner.
+    const trailer = /startxref\s+(\d{1,10})\s+%%EOF\s*$/.exec(end)
+    if (
+      stored.size !== n || !/^%PDF-(?:1\.[0-7]|2\.0)$/.test(start) ||
+      !trailer || Number(trailer[1]) < 8 || Number(trailer[1]) >= n
+    ) {
       await bucket.delete(key(id))
       return error('File PDF tidak valid atau belum lengkap.', 422)
     }
@@ -161,7 +180,7 @@ export default {
       if (path === '/original.pdf') {
         if (!read) return error('Metode tidak didukung.', 405)
         const { data } = env.MENUS ? await state(env.MENUS) : { data: initial() }
-        if (!data.versions.some((v) => v.id === original.id))
+        if (data.active !== original.id)
           return error('Versi tidak ditemukan.', 404)
         return await servePdf(req, env, original.id)
       }
@@ -172,27 +191,34 @@ export default {
         )
       }
       if (!path.startsWith('/api/')) return env.ASSETS.fetch(req)
+      // Browser requests must come from this dashboard. Always verify the token separately.
+      const origin = req.headers.get('Origin')
+      const site = req.headers.get('Sec-Fetch-Site')
+      if ((origin && origin !== new URL(req.url).origin) || (site && site !== 'same-origin' && site !== 'none'))
+        return error('Gunakan dashboard di situs ini.', 403)
+      const file = path.startsWith('/api/file/')
+      const change = ['/api/publish', '/api/restore', '/api/delete'].includes(path)
+      if (!file && !change && path !== '/api/menu' && path !== '/api/config')
+        return error('Permintaan tidak dikenal.', 404)
+      if (change ? req.method !== 'POST' : !read) return error('Metode tidak didukung.', 405)
       const config = settings(env)
       if (!config)
         return error(
           'Hubungkan bucket MENUS, SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di Cloudflare Pages.',
           503,
         )
-      if (path === '/api/config' && read) return json(config)
+      if (path === '/api/config') return json(config)
       const denied = await authorize(req, config)
       if (denied) return denied
       const current = await state(env.MENUS)
-      if (path === '/api/menu' && read) return json(current.data)
-      if (path.startsWith('/api/file/') && read) {
+      if (path === '/api/menu') return json(current.data)
+      if (file) {
         const id = path.slice('/api/file/'.length)
         if (!current.data.versions.some((v) => v.id === id))
           return error('Versi tidak dikenal.', 404)
         return await servePdf(req, env, id)
       }
-      if (req.method === 'POST' && ['/api/publish', '/api/restore', '/api/delete'].includes(path)) {
-        return await update(req, env.MENUS, current, path.slice(5))
-      }
-      return error('Permintaan tidak dikenal.', 404)
+      return await update(req, env.MENUS, current, path.slice(5))
     } catch (err) {
       console.error(err.name)
       return error(

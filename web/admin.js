@@ -13,6 +13,7 @@ let client,
   task,
   page,
   saving = false,
+  sessionGeneration = 0,
   previewId = 0,
   coverId = 0
 const size = (value) =>
@@ -61,10 +62,17 @@ async function draw(page, element, width) {
   await page.render({ canvasContext: element.getContext('2d'), viewport }).promise
 }
 function loggedOut(message = '') {
+  sessionGeneration++
   $('dashboard').hidden = true
   $('login').hidden = false
   $('loginError').textContent = message
   $('password').value = ''
+  $('file').value = ''
+  $('versions').replaceChildren()
+  $('cover').src = '/assets/aneka.png'
+  $('confirmDelete').onclick = null
+  for (const name of ['account', 'title', 'meta', 'filename', 'deleteInfo', 'notice'])
+    $(name).textContent = ''
   state = null
   coverId++
   if (modal.open) modal.close()
@@ -72,9 +80,14 @@ function loggedOut(message = '') {
   if (tour.open) tour.close()
 }
 async function api(route, options = {}) {
+  const generation = sessionGeneration
+  const checkSession = () => {
+    if (generation !== sessionGeneration) throw Error('Sesi berakhir.')
+  }
   const {
     data: { session },
   } = await client.auth.getSession()
+  checkSession()
   if (!session) {
     loggedOut('Silakan masuk lagi.')
     throw Error('Sesi berakhir.')
@@ -82,10 +95,14 @@ async function api(route, options = {}) {
   const res = await fetch('/api/' + route, {
     ...options,
     cache: 'no-store',
+    redirect: 'error',
+    mode: 'same-origin',
     headers: { Authorization: 'Bearer ' + session.access_token, ...options.headers },
   })
+  checkSession()
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
+    checkSession()
     const message = body.error || 'Permintaan gagal. Muat ulang dan coba lagi.'
     if (res.status === 401 || res.status === 403) {
       loggedOut(message)
@@ -93,7 +110,9 @@ async function api(route, options = {}) {
     }
     throw Error(message)
   }
-  return res
+  const data = route.startsWith('file/') ? await res.arrayBuffer() : await res.json()
+  checkSession()
+  return data
 }
 async function thumbnail(version) {
   const id = ++coverId
@@ -167,11 +186,10 @@ function confirmRemoval(version, revision) {
     $('confirmDelete').textContent = 'Menghapus…'
     $('deleteError').textContent = ''
     try {
-      const response = await api('delete', {
+      const data = await api('delete', {
         method: 'POST',
         headers: { 'X-Version': version.id, 'X-Revision': revision },
       })
-      const data = await response.json()
       display(data, false)
       deletion.close()
       send(data.warning || 'Versi berhasil dihapus dari riwayat.', !data.warning)
@@ -191,15 +209,18 @@ deletion.oncancel = (e) => {
   if (saving) e.preventDefault()
 }
 async function load() {
+  const generation = sessionGeneration
   const {
     data: { session },
   } = await client.auth.getSession()
+  if (generation !== sessionGeneration) return
   if (!session) {
     loggedOut()
     return
   }
+  const data = await api('menu')
   $('account').textContent = session.user.email
-  display(await (await api('menu')).json())
+  display(data)
 }
 $('access').onsubmit = async (e) => {
   e.preventDefault()
@@ -228,11 +249,16 @@ $('access').onsubmit = async (e) => {
   }
 }
 $('logout').onclick = async () => {
+  $('signIn').disabled = true
   loggedOut()
   try {
-    await client.auth.signOut({ scope: 'local' })
+    const { error } = await client.auth.signOut({ scope: 'local' })
+    if (error) throw error
+  } catch {
+    $('loginError').textContent = 'Sesi di tab ini ditutup. Supabase belum mengonfirmasi logout.'
   } finally {
     sessionStorage.removeItem('aneka-auth')
+    $('signIn').disabled = false
   }
 }
 $('refresh').onclick = async () => {
@@ -314,7 +340,7 @@ async function openPreview(choice) {
   controls()
   modal.showModal()
   try {
-    const bytes = await (file || (await api('file/' + version.id))).arrayBuffer()
+    const bytes = file ? await file.arrayBuffer() : await api('file/' + version.id)
     if (id !== previewId) return
     const loader = await pdf(bytes)
     if (id !== previewId) {
@@ -356,8 +382,8 @@ $('commit').onclick = async () => {
     headers['Content-Type'] = 'application/pdf'
   } else headers['X-Version'] = version.id
   try {
-    const res = await api(mode, { method: 'POST', headers, body: file })
-    display(await res.json())
+    const data = await api(mode, { method: 'POST', headers, body: file })
+    display(data)
     modal.close()
     send('Menu berhasil diterbitkan. Kode QR tetap sama.', true)
   } catch (err) {
@@ -369,11 +395,14 @@ $('commit').onclick = async () => {
   }
 }
 async function init() {
-  const res = await fetch('/api/config', { cache: 'no-store' })
+  const res = await fetch('/api/config', { cache: 'no-store', redirect: 'error', mode: 'same-origin' })
   const config = await res.json()
   if (!res.ok) throw Error(config.error)
   client = createClient(config.url, config.publishable, {
     auth: { storage: sessionStorage, storageKey: 'aneka-auth', detectSessionInUrl: false },
+  })
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT' && state) loggedOut('Sesi berakhir. Silakan masuk lagi.')
   })
   $('signIn').disabled = false
   await load()

@@ -30,8 +30,9 @@ const mf = new Miniflare(
 )
 after(() => mf.dispose())
 const fetchPage = (route, options = {}) => mf.dispatchFetch('https://example.org' + route, options)
-const pdf = '%PDF-1.7\nexample\n%%EOF'
-const upload = (body, revision = 'initial', token = 'admin') =>
+const fixture = (text) => `%PDF-1.7\n${text}\nxref\nstartxref\n${10 + text.length}\n%%EOF\n`
+const pdf = fixture('example')
+const upload = (body, revision = 'initial', token = 'admin', extraHeaders = {}) =>
   fetchPage('/api/publish', {
     method: 'POST',
     body,
@@ -40,6 +41,7 @@ const upload = (body, revision = 'initial', token = 'admin') =>
       'Content-Type': 'application/pdf',
       'X-Filename': 'menu.pdf',
       'X-Revision': revision,
+      ...extraHeaders,
     },
   })
 const guest = async () => (await fetchPage('/menu.pdf')).text()
@@ -54,6 +56,24 @@ test('public PDF works, anonymous and non-admin updates fail', async () => {
 })
 test('reject incomplete PDFs without changing the live menu', async () => {
   assert.equal((await upload('%PDF-1.7\nincomplete')).status, 422)
+  assert.equal((await upload('%PDF-1.7\nincomplete\n%%EOF')).status, 422)
+  assert.equal((await upload(pdf + 'extra')).status, 422)
+  assert.equal((await upload(pdf, 'initial', 'admin', { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await upload(pdf, 'initial', 'admin', { 'X-Filename': encodeURIComponent('old\u202emenu.pdf') })).status, 400)
+  const r2 = await mf.getR2Bucket('MENUS')
+  assert.equal((await r2.list()).objects.length, 0)
+  assert.equal(await guest(), 'original')
+})
+test('only supported methods and same-origin browser requests reach admin operations', async () => {
+  const headers = { Authorization: 'Bearer admin', Origin: 'https://example.org' }
+  const res = await fetchPage('/api/menu', { headers })
+  assert.equal(res.status, 200)
+  assert.equal(res.headers.get('Cross-Origin-Resource-Policy'), 'same-origin')
+  assert.match(res.headers.get('Cache-Control'), /no-store/)
+  assert.equal((await fetchPage('/api/restore', { headers })).status, 405)
+  assert.equal((await fetchPage('/api/menu', { headers, method: 'POST' })).status, 405)
+  assert.equal((await upload(pdf, 'initial', 'admin', { Origin: 'https://other.example' })).status, 403)
+  assert.equal((await upload(pdf, 'initial', 'admin', { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
   assert.equal(await guest(), 'original')
 })
 test('a stale publish is rejected, restoration keeps the public URL and history', async () => {
@@ -62,6 +82,9 @@ test('a stale publish is rejected, restoration keeps the public URL and history'
   const result = await updates.find((r) => r.ok).json()
   assert.equal(result.versions.length, 2)
   assert.equal(await guest(), pdf)
+  assert.equal((await fetchPage('/original.pdf')).status, 404)
+  assert.equal((await fetchPage('/api/file/original', { headers: { Authorization: 'Bearer viewer' } })).status, 403)
+  assert.equal(await (await fetchPage('/api/file/original', { headers: { Authorization: 'Bearer admin' } })).text(), 'original')
   assert.equal((await upload(pdf)).status, 409)
   const headers = {
     Authorization: 'Bearer admin',
@@ -71,6 +94,7 @@ test('a stale publish is rejected, restoration keeps the public URL and history'
   const restored = await fetchPage('/api/restore', { method: 'POST', headers })
   assert.equal(restored.status, 200)
   assert.equal(await guest(), 'original')
+  assert.equal((await fetchPage('/original.pdf')).status, 200)
   assert.equal((await restored.json()).versions.length, 2)
   assert.equal(await (await fetchPage('/api/file/' + result.active, { headers })).text(), pdf)
 })
@@ -98,7 +122,7 @@ test('deletion requires admin access and can never delete the current version', 
 
 test('deleting an upload removes the object and preserves the current PDF and publication date', async () => {
   const before = await menuState()
-  const uploaded = await (await upload('%PDF-1.7\nother\n%%EOF', before.revision)).json()
+  const uploaded = await (await upload(fixture('other'), before.revision)).json()
   const id = uploaded.active
   const restored = await (await changeVersion('restore', before.active, uploaded.revision)).json()
   const r2 = await mf.getR2Bucket('MENUS')
@@ -138,12 +162,12 @@ test('a stale tab cannot delete a restored version, including the bundled PDF', 
 
 test('concurrent deletion and restore leave the winning active PDF readable', async () => {
   const before = await menuState()
-  const published = await (await upload('%PDF-1.7\nlatest\n%%EOF', before.revision)).json()
+  const published = await (await upload(fixture('latest'), before.revision)).json()
   const [del, restore] = await Promise.all(
     ['delete', 'restore'].map((op) => changeVersion(op, before.active, published.revision)),
   )
   assert.equal([del, restore].filter((r) => r.ok).length, 1)
   const live = await menuState()
   assert.equal(live.active, del.ok ? published.active : before.active)
-  assert.equal(await guest(), del.ok ? '%PDF-1.7\nlatest\n%%EOF' : pdf)
+  assert.equal(await guest(), del.ok ? fixture('latest') : pdf)
 })
