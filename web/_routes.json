@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/", "/menu.pdf", "/api/*"], "exclude": [] }
+{ "version": 1, "include": ["/", "/menu.pdf", "/original.pdf", "/api/*"], "exclude": [] }

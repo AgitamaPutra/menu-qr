@@ -12,7 +12,7 @@ if (!domain && process.env.CF_PAGES)
   throw new Error('Isi MENU_DOMAIN dengan domain produksi Cloudflare.')
 if (domain && !/^[a-z0-9.-]+\.[a-z0-9-]+$/i.test(domain))
   throw new Error('MENU_DOMAIN harus berupa domain tanpa https:// atau jalur.')
-const url = new URL(domain ? 'https://' + domain : 'http://localhost:8788')
+const url = new URL(domain ? 'https://' + domain : 'http://localhost:3022')
 const target = new URL('/menu.pdf', url).href
 const qr = new QRCode(0, level.Q)
 qr.addData(target)

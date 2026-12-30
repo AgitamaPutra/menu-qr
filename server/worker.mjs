@@ -85,7 +85,7 @@ async function update(req, bucket, current, action) {
   const { data, etag } = current
   const conflict = () => error('Menu telah berubah. Muat ulang untuk melihat versi terbaru.', 409)
   if (req.headers.get('X-Revision') !== data.revision) return conflict()
-  let added
+  let added, removed
   if (action === 'publish') {
     const n = Number(req.headers.get('Content-Length'))
     if (!Number.isInteger(n) || n < 12 || n > maxBytes)
@@ -116,13 +116,19 @@ async function update(req, bucket, current, action) {
   } else {
     const id = req.headers.get('X-Version')
     if (!data.versions.some((item) => item.id === id)) return error('Versi tidak ditemukan.', 404)
-    if (id !== original.id && !(await bucket.head(key(id))))
-      return error('File versi ini tidak tersedia.', 404)
-    data.active = id
+    if (action === 'delete') {
+      if (id === data.active) return error('Menu aktif tidak bisa dihapus.', 409)
+      data.versions = data.versions.filter((item) => item.id !== id)
+      removed = id
+    } else {
+      if (id !== original.id && !(await bucket.head(key(id))))
+        return error('File versi ini tidak tersedia.', 404)
+      data.active = id
+    }
   }
   data.revision = crypto.randomUUID()
-  data.published = new Date().toISOString()
-  // Commit the pointer last. A concurrent, stale request must never undo a newer publication.
+  if (!removed) data.published = new Date().toISOString()
+  // A restore and a delete of the same revision cannot both win.
   const result = await bucket.put(indexKey, JSON.stringify(data), {
     onlyIf: etag ? { etagMatches: etag } : new Headers({ 'If-None-Match': '*' }),
     httpMetadata: { contentType: 'application/json' },
@@ -130,6 +136,17 @@ async function update(req, bucket, current, action) {
   if (!result) {
     if (added) await bucket.delete(key(added))
     return conflict()
+  }
+  // Only remove the object after the index no longer allows restoring it.
+  if (removed && removed !== original.id) {
+    try {
+      await bucket.delete(key(removed))
+    } catch {
+      return json({
+        ...data,
+        warning: 'Versi sudah dihapus dari riwayat, tetapi file di R2 belum berhasil dihapus.',
+      })
+    }
   }
   return json(data)
 }
@@ -141,6 +158,13 @@ export default {
     try {
       if (path === '/')
         return new Response(null, { status: 302, headers: { Location: '/menu.pdf', ...headers } })
+      if (path === '/original.pdf') {
+        if (!read) return error('Metode tidak didukung.', 405)
+        const { data } = env.MENUS ? await state(env.MENUS) : { data: initial() }
+        if (!data.versions.some((v) => v.id === original.id))
+          return error('Versi tidak ditemukan.', 404)
+        return await servePdf(req, env, original.id)
+      }
       if (path === '/menu.pdf' && read) {
         const { data } = env.MENUS ? await state(env.MENUS) : { data: initial() }
         return servePdf(req, env, data.active).catch(() =>
@@ -165,7 +189,7 @@ export default {
           return error('Versi tidak dikenal.', 404)
         return await servePdf(req, env, id)
       }
-      if (req.method === 'POST' && ['/api/publish', '/api/restore'].includes(path)) {
+      if (req.method === 'POST' && ['/api/publish', '/api/restore', '/api/delete'].includes(path)) {
         return await update(req, env.MENUS, current, path.slice(5))
       }
       return error('Permintaan tidak dikenal.', 404)

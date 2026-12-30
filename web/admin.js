@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const modal = $('preview')
+const deletion = $('deletion')
 let client,
   state,
   selected,
@@ -65,6 +66,7 @@ function loggedOut(message = '') {
   state = null
   coverId++
   if (modal.open) modal.close()
+  if (deletion.open) deletion.close()
 }
 async function api(route, options = {}) {
   const {
@@ -113,7 +115,7 @@ function node(tag, text, cls = '') {
   el.className = cls
   return el
 }
-function display(data) {
+function display(data, refreshCover = true) {
   state = data
   const current = data.versions.find((v) => v.id === data.active)
   $('title').textContent = current.name
@@ -133,14 +135,57 @@ function display(data) {
     else {
       const restore = node('button', 'Pulihkan')
       restore.onclick = () => openPreview({ version: v, mode: 'restore' })
-      buttons.append(restore)
+      const remove = node('button', 'Hapus', 'remove')
+      remove.onclick = () => confirmRemoval(v, data.revision)
+      buttons.append(restore, remove)
     }
     row.append(buttons)
     $('versions').append(row)
   }
   $('login').hidden = true
   $('dashboard').hidden = false
-  thumbnail(current.id)
+  if (refreshCover) thumbnail(current.id)
+}
+function confirmRemoval(version, revision) {
+  if (saving || version.id === state.active) return
+  send('')
+  $('deleteInfo').textContent = [version.name, size(version.size), date(version.created)].join(
+    ' · ',
+  )
+  $('deleteHint').textContent =
+    version.id === 'original'
+      ? 'Versi awal akan hilang dari riwayat. Salinan di repositori tetap ada. Menu aktif tidak berubah.'
+      : 'PDF ini akan dihapus permanen dari penyimpanan dan tidak bisa dipulihkan. Menu aktif tidak berubah.'
+  $('deleteError').textContent = ''
+  $('confirmDelete').onclick = async () => {
+    if (saving) return
+    saving = true
+    $('cancelDelete').disabled = $('confirmDelete').disabled = true
+    $('confirmDelete').textContent = 'Menghapus…'
+    $('deleteError').textContent = ''
+    try {
+      const response = await api('delete', {
+        method: 'POST',
+        headers: { 'X-Version': version.id, 'X-Revision': revision },
+      })
+      const data = await response.json()
+      display(data, false)
+      deletion.close()
+      send(data.warning || 'Versi berhasil dihapus dari riwayat.', !data.warning)
+      $('refresh').focus({ preventScroll: true })
+    } catch (err) {
+      $('deleteError').textContent = err.message
+    } finally {
+      saving = false
+      $('cancelDelete').disabled = $('confirmDelete').disabled = false
+      $('confirmDelete').textContent = 'Hapus versi'
+    }
+  }
+  deletion.showModal()
+}
+$('cancelDelete').onclick = () => deletion.close()
+deletion.oncancel = (e) => {
+  if (saving) e.preventDefault()
 }
 async function load() {
   const {

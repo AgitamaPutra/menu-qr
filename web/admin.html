@@ -95,6 +95,16 @@
         </section>
       </main>
     </div>
+    <dialog id="deletion" aria-labelledby="deleteTitle" aria-describedby="deleteInfo deleteHint">
+      <h2 id="deleteTitle">Hapus versi menu?</h2>
+      <p id="deleteInfo"></p>
+      <p id="deleteHint"></p>
+      <p role="alert" id="deleteError"></p>
+      <div class="bottom">
+        <button id="cancelDelete" autofocus>Batal</button>
+        <button id="confirmDelete" class="primary">Hapus versi</button>
+      </div>
+    </dialog>
     <dialog id="preview" aria-labelledby="modalTitle">
       <div class="row">
         <div>

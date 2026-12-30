@@ -5,7 +5,7 @@ Tamu memindai satu kode QR yang menunjuk ke `/menu.pdf`. Admin mengganti PDF mel
 | Halaman | Fungsi |
 | --- | --- |
 | `/` dan `/menu.pdf` | Membuka PDF aktif tanpa login |
-| `/admin` | Masuk, unggah, tinjau, terbitkan, dan pulihkan PDF |
+| `/admin` | Masuk, unggah, tinjau, terbitkan, pulihkan, dan hapus versi PDF |
 | `/qr` | Unduh PNG atau SVG dan cetak kartu meja 10 × 15 cm |
 
 ## 1. Siapkan Supabase
@@ -56,6 +56,8 @@ Periksa ketentuan saat aktivasi. [Kuota gratis R2](https://developers.cloudflare
 3. Buka `/qr` pada domain produksi. Periksa **Tujuan QR**, lalu pindai dengan kamera HP yang belum login. Pastikan menu yang benar muncul. Beberapa browser mengunduh PDF.
 4. Bila perlu, pilih **Pulihkan** di riwayat, periksa PDF, lalu klik **Pulihkan versi ini**. Pindai lagi kode yang sama. Cetak kartu setelah yakin domain dan file aktif sudah benar.
 
+**Menghapus versi lama.** Di Riwayat menu, pilih **Hapus**, periksa nama file, lalu klik **Hapus versi**. File unggahan dihapus permanen dari R2. Untuk versi awal, entri riwayat dan akses melalui `/original.pdf` dihapus, sedangkan salinan di repositori tetap ada. Versi aktif dilindungi. Terbitkan atau pulihkan versi lain terlebih dahulu untuk menggantinya.
+
 **Pertahankan domain.** Build mengambil nama proyek dari `CF_PAGES_URL` dan membuang awalan preview. Jika memakai domain sendiri, hubungkan domain di Pages, isi variabel build `MENU_DOMAIN` dengan nama host saja, lalu deploy ulang sebelum mencetak QR pertama. Jangan mencetak kode dari localhost atau lingkungan uji. Versi lama di Vercel bersifat statis dan tidak mengikuti perubahan PDF Cloudflare.
 
 ## Pemecahan masalah
@@ -68,6 +70,6 @@ Periksa ketentuan saat aktivasi. [Kuota gratis R2](https://developers.cloudflare
 
 ## Catatan teknis
 
-Cloudflare Pages menyajikan tampilan admin dan QR. Pages Functions memeriksa token Supabase dan daftar admin dengan Row Level Security. Setiap file baru disimpan di R2 dengan nama unik. Daftar versi dan penunjuk versi aktif berada di `menus/index.json` di bucket yang sama. Pembaruan bersyarat mencegah penggantian dari tab lama. Menu awal `menu.pdf` dari repositori juga tersedia sebagai aset publik `/original.pdf`. Hindari menyertakan dokumen rahasia di repositori. Dashboard ini mengganti satu PDF lengkap.
+Cloudflare Pages menyajikan tampilan admin dan QR. Pages Functions memeriksa token Supabase dan daftar admin dengan Row Level Security. Setiap file baru disimpan di R2 dengan nama unik. Daftar versi dan penunjuk versi aktif berada di `menus/index.json` di bucket yang sama. Pembaruan bersyarat mencegah penggantian dari tab lama. Menu awal `menu.pdf` dari repositori tersedia di `/original.pdf` selama masih ada di riwayat. Hindari menyertakan dokumen rahasia di repositori. Dashboard ini mengganti satu PDF lengkap.
 
-Untuk pengembangan lokal, gunakan Node.js 24 dan jalankan `npm ci`. Untuk menguji login, isi `.dev.vars` dengan dua variabel Supabase dari langkah 3, masing-masing dalam bentuk `NAMA=nilai` pada baris terpisah. Jalankan `npm run dev` lalu buka `http://localhost:8788/admin`. Wrangler menggunakan R2 lokal. Jalankan `npm test` untuk menguji penerbitan, penolakan akses, validasi dan pemulihan menggunakan emulator R2 dengan autentikasi simulasi.
+Untuk pengembangan lokal, gunakan Node.js 24 dan jalankan `npm ci`. Untuk menguji login, isi `.dev.vars` dengan dua variabel Supabase dari langkah 3, masing-masing dalam bentuk `NAMA=nilai` pada baris terpisah. Jalankan `npm run dev` lalu buka `http://localhost:3022/admin`. Wrangler menggunakan R2 lokal. Jalankan `npm test` untuk menguji penerbitan, penolakan akses, validasi dan pemulihan menggunakan emulator R2 dengan autentikasi simulasi.

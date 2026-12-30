@@ -20,7 +20,7 @@ body {
     sans-serif;
 }
 [hidden],
-:is(#notice, #issue, #loginError):empty {
+:is(#notice, #issue, #loginError, #deleteError):empty {
   display: none !important;
 }
 p,
@@ -340,7 +340,24 @@ li p {
   padding: 0 14px;
   min-height: 36px;
 }
-.actions button:last-child:not(:first-child) {
+.actions .remove {
+  color: var(--wine);
+  border-color: #e5c6c1;
+}
+.actions .remove:hover {
+  background: #fff1eb;
+}
+#deletion {
+  width: min(440px, 94%);
+}
+#deletion p {
+  margin-top: 14px;
+}
+#deleteInfo {
+  color: var(--ink);
+  font-weight: 600;
+}
+#deleteError {
   color: var(--wine);
 }
 dialog {
@@ -476,6 +493,12 @@ canvas {
   li .actions {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  li .actions button {
+    padding: 0 10px;
+    min-height: 40px;
   }
   dialog {
     padding: 16px;
